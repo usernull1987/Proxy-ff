@@ -3,8 +3,8 @@ name: Build iOS Dylib
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "ios_dylib/**"
+    branches:
+      - main
 
 jobs:
   build-dylib:
