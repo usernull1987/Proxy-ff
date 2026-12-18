@@ -126,6 +126,12 @@ class TestLiveProxyAndAPI(unittest.IsolatedAsyncioTestCase):
         reports = json.loads(rep_get.decode("utf-8"))["reports"]
         self.assertEqual(reports[0]["classes"][0]["class"], "Player")
 
+        status, sub_raw = await asyncio.to_thread(_req, "/api/happ-sub")
+        self.assertEqual(status, 200)
+        import base64
+        decoded_sub = base64.b64decode(sub_raw).decode("utf-8")
+        self.assertEqual(decoded_sub, f"socks://127.0.0.1:{self.proxy_port}#Proxy-FF")
+
     async def test_socks5_relay_with_packet_hook(self) -> None:
         # Start mock TCP echo server
         async def echo_handler(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:

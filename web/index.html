@@ -167,9 +167,11 @@
       <div style="display:flex; flex-direction:column; gap:8px;">
         <input id="apiBase" type="text" placeholder="http://YOUR-VPS-IP:8080" />
         <input id="apiToken" type="password" placeholder="API Token (เว้นว่างถ้าไม่ได้ตั้ง)" />
-        <div class="row" style="margin-top:4px;">
+        <div class="row" style="margin-top:4px; flex-wrap:wrap;">
           <button class="btn" onclick="saveEndpoint()">บันทึก & เชื่อมต่อ</button>
           <a id="profileLink" class="btn secondary" href="/api/profile.mobileconfig" target="_blank">ดาวน์โหลด .mobileconfig</a>
+          <a id="happLink" class="btn" style="background:#10b981;" href="#">เพิ่มใน Happ</a>
+          <button class="btn secondary" onclick="copySocksLink()">คัดลอก SOCKS5</button>
         </div>
         <div class="muted">ค่า Happ Proxy Port: <span id="proxyPort" class="mono">-</span></div>
       </div>
@@ -258,6 +260,7 @@
     let apiBase = localStorage.getItem("proxyff_api_base") || defaultBase;
     let apiToken = localStorage.getItem("proxyff_api_token") || "";
     let currentBone = "neck";
+    let currentProxyPort = 1080;
 
     document.getElementById("apiBase").value = apiBase;
     document.getElementById("apiToken").value = apiToken;
@@ -266,6 +269,18 @@
     function updateProfileLink() {
       const clean = apiBase.replace(/\/+$/, "");
       document.getElementById("profileLink").href = clean + "/api/profile.mobileconfig";
+      document.getElementById("happLink").href = "happ://add/" + clean + "/api/happ-sub";
+    }
+
+    async function copySocksLink() {
+      try {
+        const u = new URL(apiBase);
+        const socks = `socks://${u.hostname}:${currentProxyPort}#Proxy-FF`;
+        await navigator.clipboard.writeText(socks);
+        alert("คัดลอกแล้ว: " + socks + "\nเปิดแอป Happ -> กด + -> Import from Clipboard");
+      } catch (e) {
+        alert("ไม่สามารถคัดลอกอัตโนมัติได้");
+      }
     }
 
     function saveEndpoint() {
@@ -305,7 +320,8 @@
 
         statusEl.textContent = "Connected";
         statusEl.className = "pill online";
-        document.getElementById("proxyPort").textContent = data.proxy_port || "-";
+        currentProxyPort = data.proxy_port || 1080;
+        document.getElementById("proxyPort").textContent = currentProxyPort;
         document.getElementById("enabledToggle").checked = !!cfg.enabled;
         document.getElementById("neckLockToggle").checked = !!cfg.neck_lock;
         renderBoneButtons(cfg.lock_bone || "neck");

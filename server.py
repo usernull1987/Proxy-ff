@@ -15,6 +15,7 @@ Components:
 from __future__ import annotations
 
 import asyncio
+import base64
 import collections
 import json
 import logging
@@ -735,6 +736,16 @@ class ControlAPIServer:
                     extra_headers={
                         "Content-Disposition": 'attachment; filename="proxy-ff-ca.crt"'
                     },
+                )
+            elif path == "/api/happ-sub" and method == "GET":
+                host_hdr = headers.get("host", "127.0.0.1").split(":")[0]
+                socks_uri = f"socks://{host_hdr}:{self.proxy_port}#Proxy-FF"
+                sub_b64 = base64.b64encode(socks_uri.encode("utf-8")).decode("ascii")
+                await self._send_response(
+                    writer,
+                    200,
+                    sub_b64.encode("ascii"),
+                    "text/plain; charset=utf-8",
                 )
             elif path == "/api/captures" and method == "GET":
                 await self._send_json(
