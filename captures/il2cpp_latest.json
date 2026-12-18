@@ -1,0 +1,15 @@
+{
+  "classes": [
+    {
+      "namespace": "COW.GamePlay",
+      "class": "Player",
+      "fields": [
+        {
+          "name": "HeadTF",
+          "offset": "0x120"
+        }
+      ]
+    }
+  ],
+  "ts": 1797606014.066
+}

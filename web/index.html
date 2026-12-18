@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proxy-FF Control Panel</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --border: #262b36;
+      --text: #e6e9ef;
+      --muted: #9aa4b2;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 6px 0; }
+    h2 { font-size: 1rem; margin: 0 0 12px 0; color: var(--muted); font-weight: 600; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #1f2937;
+      color: var(--muted);
+    }
+    .pill.online { background: rgba(34, 197, 94, 0.15); color: var(--ok); }
+    .pill.offline { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    label.switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+    }
+    label.switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #2f3542;
+      border-radius: 26px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider:before { transform: translateX(22px); }
+    .bones {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .bone-btn {
+      padding: 10px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #12151b;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .bone-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #101318;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: #262b36; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .stat-box {
+      background: #11141a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h1>Proxy-FF Control Panel</h1>
+          <div class="muted">ควบคุมการทำงานของ Proxy บน VPS แบบ Real-time</div>
+        </div>
+        <span id="connStatus" class="pill offline">Disconnected</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. ตั้งค่าการเชื่อมต่อ VPS (เว็บอยู่ไหนก็ได้)</h2>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input id="apiBase" type="text" placeholder="http://YOUR-VPS-IP:8080" />
+        <input id="apiToken" type="password" placeholder="API Token (เว้นว่างถ้าไม่ได้ตั้ง)" />
+        <div class="row" style="margin-top:4px;">
+          <button class="btn" onclick="saveEndpoint()">บันทึก & เชื่อมต่อ</button>
+          <a id="profileLink" class="btn secondary" href="/api/profile.mobileconfig" target="_blank">ดาวน์โหลด .mobileconfig</a>
+        </div>
+        <div class="muted">ค่า Happ Proxy Port: <span id="proxyPort" class="mono">-</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. ฟังก์ชันล็อกเป้า (Aim / Lock Settings)</h2>
+      <div class="row">
+        <div>
+          <div><strong>เปิดใช้งานระบบ Proxy Mod</strong></div>
+          <div class="muted">Master switch สำหรับเปิด/ปิด Hook ทั้งหมด</div>
+        </div>
+        <label class="switch">
+          <input id="enabledToggle" type="checkbox" onchange="pushUpdate()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <div>
+          <div><strong>ล็อกคอ (Neck Lock)</strong></div>
+          <div class="muted">เปิด/ปิด การล็อกตำแหน่งเป้าหมาย</div>
+        </div>
+        <label class="switch">
+          <input id="neckLockToggle" type="checkbox" onchange="pushUpdate()" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div style="margin-bottom:8px;"><strong>ตำแหน่งล็อก (Lock Bone)</strong></div>
+        <div class="bones">
+          <button class="bone-btn" data-bone="head" onclick="selectBone('head')">หัว (Head)</button>
+          <button class="bone-btn" data-bone="neck" onclick="selectBone('neck')">คอ (Neck)</button>
+          <button class="bone-btn" data-bone="chest" onclick="selectBone('chest')">อก (Chest)</button>
+          <button class="bone-btn" data-bone="custom" onclick="selectBone('custom')">กำหนดเอง</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div class="row">
+          <span>ปรับตำแหน่งแนวตั้ง (Y-Offset)</span>
+          <span id="offsetVal" class="mono">0.12</span>
+        </div>
+        <input id="offsetRange" type="range" min="-0.5" max="0.5" step="0.01" value="0.12"
+               oninput="document.getElementById('offsetVal').textContent = this.value"
+               onchange="pushUpdate({ lock_bone: 'custom' })" />
+      </div>
+
+      <div>
+        <div class="row">
+          <span>องศาล็อก (FOV)</span>
+          <span id="fovVal" class="mono">45.0°</span>
+        </div>
+        <input id="fovRange" type="range" min="5" max="180" step="1" value="45"
+               oninput="document.getElementById('fovVal').textContent = this.value + '°'"
+               onchange="pushUpdate()" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. สถานะ Proxy & Connections</h2>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="muted">Connections ทั้งหมด</div>
+          <div id="statTotal" class="mono" style="font-size:1.1rem;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted">Hook Hits</div>
+          <div id="statHooks" class="mono" style="font-size:1.1rem;">0</div>
+        </div>
+      </div>
+      <div id="sessionsList" class="muted mono" style="margin-top:10px;">ไม่มี session ที่เชื่อมต่ออยู่</div>
+    </div>
+
+    <div class="card">
+      <h2>4. Live Traffic Capture (สำหรับดึงโดเมน/แพ็กเก็ตจริง)</h2>
+      <div id="capturesList" class="muted mono" style="max-height:180px; overflow-y:auto; white-space:pre-wrap;">ยังไม่มีทราฟฟิกที่ดักจับได้</div>
+    </div>
+  </div>
+
+  <script>
+    const defaultBase = window.location.origin.startsWith("http")
+      ? window.location.origin
+      : "http://192.168.1.5:8080";
+
+    let apiBase = localStorage.getItem("proxyff_api_base") || defaultBase;
+    let apiToken = localStorage.getItem("proxyff_api_token") || "";
+    let currentBone = "neck";
+
+    document.getElementById("apiBase").value = apiBase;
+    document.getElementById("apiToken").value = apiToken;
+    updateProfileLink();
+
+    function updateProfileLink() {
+      const clean = apiBase.replace(/\/+$/, "");
+      document.getElementById("profileLink").href = clean + "/api/profile.mobileconfig";
+    }
+
+    function saveEndpoint() {
+      apiBase = document.getElementById("apiBase").value.trim().replace(/\/+$/, "") || defaultBase;
+      apiToken = document.getElementById("apiToken").value.trim();
+      localStorage.setItem("proxyff_api_base", apiBase);
+      localStorage.setItem("proxyff_api_token", apiToken);
+      updateProfileLink();
+      fetchState();
+    }
+
+    function authHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (apiToken) h["Authorization"] = "Bearer " + apiToken;
+      return h;
+    }
+
+    function renderBoneButtons(bone) {
+      currentBone = bone;
+      document.querySelectorAll(".bone-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.bone === bone);
+      });
+    }
+
+    function selectBone(bone) {
+      renderBoneButtons(bone);
+      pushUpdate({ lock_bone: bone });
+    }
+
+    async function fetchState() {
+      const statusEl = document.getElementById("connStatus");
+      try {
+        const res = await fetch(apiBase + "/api/config", { headers: authHeaders() });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const cfg = data.config;
+
+        statusEl.textContent = "Connected";
+        statusEl.className = "pill online";
+        document.getElementById("proxyPort").textContent = data.proxy_port || "-";
+        document.getElementById("enabledToggle").checked = !!cfg.enabled;
+        document.getElementById("neckLockToggle").checked = !!cfg.neck_lock;
+        renderBoneButtons(cfg.lock_bone || "neck");
+
+        document.getElementById("offsetRange").value = cfg.lock_offset_y;
+        document.getElementById("offsetVal").textContent = Number(cfg.lock_offset_y).toFixed(2);
+        document.getElementById("fovRange").value = cfg.fov;
+        document.getElementById("fovVal").textContent = Number(cfg.fov).toFixed(1) + "°";
+
+        document.getElementById("statTotal").textContent = data.stats.total_connections;
+        document.getElementById("statHooks").textContent = data.stats.hook_hits;
+
+        const sess = data.active_sessions || [];
+        document.getElementById("sessionsList").textContent = sess.length
+          ? sess.map((s) => `${s.peer} -> ${s.target}`).join(" | ")
+          : "ไม่มี session ที่เชื่อมต่ออยู่";
+
+        const capRes = await fetch(apiBase + "/api/captures", { headers: authHeaders() });
+        if (capRes.ok) {
+          const capData = await capRes.json();
+          const caps = capData.captures || [];
+          document.getElementById("capturesList").textContent = caps.length
+            ? caps.slice(0, 15).map((c) => `[${c.kind}] ${c.target} (${c.size}B) ${c.preview}`).join("\n")
+            : "ยังไม่มีทราฟฟิกที่ดักจับได้";
+        }
+      } catch (err) {
+        statusEl.textContent = "Disconnected";
+        statusEl.className = "pill offline";
+      }
+    }
+
+    async function pushUpdate(extra = {}) {
+      const payload = {
+        enabled: document.getElementById("enabledToggle").checked,
+        neck_lock: document.getElementById("neckLockToggle").checked,
+        lock_bone: extra.lock_bone || currentBone,
+        lock_offset_y: parseFloat(document.getElementById("offsetRange").value),
+        fov: parseFloat(document.getElementById("fovRange").value),
+        ...extra,
+      };
+      // If user explicitly picked head/neck/chest, let server apply preset offset
+      if (extra.lock_bone && extra.lock_bone !== "custom") {
+        delete payload.lock_offset_y;
+      }
+      try {
+        const res = await fetch(apiBase + "/api/config", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) await fetchState();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchState();
+    setInterval(fetchState, 3000);
+  </script>
+</body>
+</html>
